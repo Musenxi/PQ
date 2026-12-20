@@ -1,0 +1,20 @@
+files: ['pfbook-2026-12-03.jsonl.gz', 'pfbook-2026-12-04.jsonl.gz', 'pfbook-2026-12-05.jsonl.gz', 'pfbook-2026-12-06.jsonl.gz', 'pfbook-2026-12-07.jsonl.gz', 'pfbook-2026-12-08.jsonl.gz', 'pfbook-2026-12-09.jsonl.gz', 'pfbook-2026-12-10.jsonl']
+completed BTC windows with books: 1904
+E1 trades entered: 1449
+HOLD baseline: win rate 0.678, avg entry VWAP 0.6699
+variant        n exits  total PnL  PnL/trade delta vs HOLD
+HOLD        1449     -    +309.46     +0.214         +0.00
+TP85        1449  1087    +156.75     +0.108       -152.71
+TP90        1449  1028    +229.55     +0.158        -79.92
+TP95        1449   979    +260.95     +0.180        -48.51
+SL30        1449   613    +187.45     +0.129       -122.01
+TP90+SL30   1449  1433    +128.89     +0.089       -180.58
+TIME120     1449  1429     +58.98     +0.041       -250.49
+
+entry VWAP < 0.10 trades: [(1796338800, 0.06, 76.7), (1796377500, 0.017, 277.6), (1796650500, 0.01, -5.0)]
+ALL   : n=1449 win 0.678 avgPx 0.6699 win-ask +0.0079 PnL +309.46 PnL/trade +0.214
+CLEAN : n=1446 win 0.678 avgPx 0.6712 win-ask +0.0065 PnL -39.84 PnL/trade -0.028
+clean 2026-12-03: n=33 win 0.606 avgPx 0.6564 win-ask -0.0503 PnL -9.96 PnL/trade -0.302
+clean 2026-12-04: n=243 win 0.704 avgPx 0.6640 win-ask +0.0397 PnL +58.12 PnL/trade +0.239
+clean 2026-12-05: n=239 win 0.632 avgPx 0.6612 win-ask -0.0294 PnL -72.58 PnL/trade -0.304
+DONE

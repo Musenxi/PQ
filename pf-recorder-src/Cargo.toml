@@ -1,0 +1,13 @@
+[package]
+name = "pf-recorder"
+version = "1.0.0"
+edition = "2021"
+
+[dependencies]
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls-native-roots"] }
+serde_json = "1"
+flate2 = "1"
+signal-hook = "0.3"
+
+[profile.release]
+opt-level = 2

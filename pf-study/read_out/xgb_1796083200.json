@@ -1,0 +1,94 @@
+{
+ "engine": "xgboost",
+ "files": [
+  "TASK-003-features-Ju_Cue_JP2_Bot.csv",
+  "TASK-004-features-2026-11-19-Ju_Cue_JP2_Bot.csv",
+  "TASK-004-features-2026-11-20-Ju_Cue_SG1_bot.csv",
+  "TASK-004-features-2026-11-21-Ju_Cue_JP1_bot.csv",
+  "TASK-004-features-2026-11-22-Ju_Cue_JP2_Bot.csv",
+  "TASK-004-features-2026-11-23-Ju_Cue_SG1_bot.csv",
+  "TASK-004-features-2026-11-24-Ju_Cue_JP1_bot.csv",
+  "TASK-004-features-2026-11-26-Ju_Cue_JP2_Bot.csv",
+  "TASK-009-features-2026-11-27-local.csv",
+  "TASK-009-features-2026-11-28-local.csv",
+  "TASK-009-features-2026-11-29-local.csv",
+  "TASK-009-features-2026-11-30-local.csv",
+  "TASK-009-features-2026-12-01-local.csv",
+  "TASK-009-features-2026-12-02-local.csv"
+ ],
+ "train_rows": 13192,
+ "test_rows": 2304,
+ "train_windows": 3298,
+ "test_windows": 576,
+ "logloss_model": 0.45987267958146844,
+ "logloss_market_mid": 0.4482623781201543,
+ "logloss_coin": 0.6931471805599453,
+ "sim": {
+  "gap_0.03": {
+   "trades": 729,
+   "pnl": -374.40745795723956,
+   "win_rate": 0.448559670781893,
+   "avg_ask": 0.4795075445816187,
+   "bands": {
+    "band_0.20_0.60": {
+     "n": 415,
+     "win_rate": 0.35180722891566263,
+     "avg_ask": 0.3883132530120482,
+     "win_minus_ask": -0.036506024096385536,
+     "pnl": -295.5872509300066
+    },
+    "band_0.60_0.80": {
+     "n": 146,
+     "win_rate": 0.6232876712328768,
+     "avg_ask": 0.6811643835616439,
+     "win_minus_ask": -0.05787671232876712,
+     "pnl": -74.2366406086637
+    }
+   }
+  },
+  "gap_0.05": {
+   "trades": 445,
+   "pnl": -273.8474608920209,
+   "win_rate": 0.40224719101123596,
+   "avg_ask": 0.44009213483146065,
+   "bands": {
+    "band_0.20_0.60": {
+     "n": 286,
+     "win_rate": 0.3321678321678322,
+     "avg_ask": 0.3894405594405595,
+     "win_minus_ask": -0.05727272727272727,
+     "pnl": -293.6865377161408
+    },
+    "band_0.60_0.80": {
+     "n": 83,
+     "win_rate": 0.6265060240963856,
+     "avg_ask": 0.6748192771084337,
+     "win_minus_ask": -0.04831325301204817,
+     "pnl": -35.75249242278008
+    }
+   }
+  },
+  "gap_0.08": {
+   "trades": 212,
+   "pnl": -184.72839386141288,
+   "win_rate": 0.36792452830188677,
+   "avg_ask": 0.41174528301886787,
+   "bands": {
+    "band_0.20_0.60": {
+     "n": 165,
+     "win_rate": 0.34545454545454546,
+     "avg_ask": 0.3968484848484848,
+     "win_minus_ask": -0.051393939393939395,
+     "pnl": -181.98914759255763
+    },
+    "band_0.60_0.80": {
+     "n": 28,
+     "win_rate": 0.6071428571428571,
+     "avg_ask": 0.6535714285714286,
+     "win_minus_ask": -0.04642857142857142,
+     "pnl": -11.844444607999376
+    }
+   }
+  }
+ }
+}

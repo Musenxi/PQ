@@ -1,0 +1,33 @@
+#!/bin/bash
+# Daily backup of PF data + study code/results to Musenxi/PQ (public repo).
+# Only public market data and code; never secrets. Set up 2026-12-20 at lizi's instruction.
+set -euo pipefail
+export GIT_SSH_COMMAND="ssh -i /home/hatch/.ssh/id_ed25519 -o IdentitiesOnly=yes -o UserKnownHostsFile=/home/hatch/.ssh/known_hosts"
+REPO=~/workspace/PQ-push
+cd "$REPO"
+git pull --rebase -q || true
+
+mkdir -p data/pf-recorder pf-study pf-recorder-src
+# completed recorder days (gz only; today's partial file waits for rollover)
+cp -n ~/workspace/pf-recorder/data/pfbook-*.jsonl.gz data/pf-recorder/ 2>/dev/null || true
+# study code, specs, results (exclude big raw binance dumps and caches)
+rsync -a --exclude '__pycache__' --exclude 'binance-*.jsonl' \
+  --include '*/' --include '*.py' --include '*.md' --include '*.txt' --include '*.json' \
+  --exclude '*' ~/workspace/pf-study/ pf-study/
+# recorder source + watchdog (no binary, no keys)
+rsync -a --exclude 'target' ~/workspace/pf-recorder-rust/src pf-recorder-src/ 2>/dev/null || true
+cp ~/workspace/pf-recorder-rust/Cargo.toml pf-recorder-src/ 2>/dev/null || true
+cp ~/workspace/pf-recorder/watchdog.sh pf-recorder-src/ 2>/dev/null || true
+cp ~/workspace/pf-recorder/backup_to_pq.sh pf-recorder-src/ 2>/dev/null || true
+
+git add data/pf-recorder pf-study pf-recorder-src
+if git diff --cached --quiet; then
+  echo "nothing new to back up"
+  exit 0
+fi
+git -c user.name=Musenxi -c user.email=Musenxi@users.noreply.github.com \
+  commit -q -m "PF data backup $(date -u +%F)" \
+  -m "Co-authored-by: Musenxi <Musenxi@users.noreply.github.com>"
+git pull --rebase -q || true
+git push -q
+echo "backup pushed $(date -u +%FT%TZ)"
