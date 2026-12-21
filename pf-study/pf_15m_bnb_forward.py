@@ -9,7 +9,9 @@ PF taker fees deducted, official endPrice settlement.
 Pass bar per market: n >= 600, win-ask >= +0.028, PnL > 0.
 Parser includes the 2026-12-20 spliced-line recovery.
 """
-import json, bisect, gzip, glob, math
+import json, bisect, gzip, glob, math, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pf_official import official_prices
 
 FREEZE_START = 1797687240  # 2026-12-19 13:34 UTC deployment
 T = 180
@@ -128,6 +130,7 @@ for pref, cfg in MARKETS.items():
         return sp[i] if i >= 0 else None
     n_windows = n = wins = 0
     px_sum = pnl_sum = 0.0
+    trades = []  # (slug, up, avg, strike, fallback_win_up or None)
     for slug in windows[pref]:
         w = int(slug.rsplit("-", 1)[1])
         end = w + cfg["dur"]
@@ -138,15 +141,13 @@ for pref, cfg in MARKETS.items():
         strike = off_s if off_s is not None else spot_le(w + 2)
         if strike is None:
             continue
-        if off_s is not None and off_e is not None:
-            win_pay = 1.0 if off_e > off_s else (0.0 if off_e < off_s else 0.5)
-            win_up = off_e > off_s
-        else:
-            final = spot_le(end)
-            if final is None:
-                continue
-            win_up = final > strike
-            win_pay = 1.0 if win_up else 0.0
+        # Settlement from official endPrice (fetched after the loop).
+        # Spot fallback only if the last spot is within 30s of window end;
+        # a stale spot minutes before end is NOT settlement (2026-12-20 fix).
+        fb_win_up = None
+        _i = bisect.bisect_right(st, end) - 1
+        if _i >= 0 and end - st[_i] <= 30:
+            fb_win_up = sp[_i] > strike
         c = cand.get(slug)
         if c is None:
             continue
@@ -162,12 +163,30 @@ for pref, cfg in MARKETS.items():
         avg = buy_vwap(ladder, 5.0)
         if avg is None or avg > 0.85 or avg < 0.10:
             continue
+        trades.append((slug, up, avg, fb_win_up))
+    off_map = official_prices([t[0] for t in trades])
+    n_official = n_fallback = n_ungraded = 0
+    for slug, up, avg, fb_win_up in trades:
+        if slug in off_map:
+            s0, e0 = off_map[slug]
+            win_pay = 1.0 if e0 > s0 else (0.0 if e0 < s0 else 0.5)
+            win_up = e0 > s0
+            n_official += 1
+        elif fb_win_up is not None:
+            win_up = fb_win_up
+            win_pay = 1.0 if win_up else 0.0
+            n_fallback += 1
+        else:
+            n_ungraded += 1
+            continue
         shares = 5.0 / (avg + fee(avg))
         pnl = shares * (win_pay if up else 1.0 - win_pay) - 5.0
         n += 1
         wins += 1 if (up == win_up) else 0
         px_sum += avg
         pnl_sum += pnl
+    print(f"{pref.rstrip('-')}: settlement official={n_official} "
+          f"fresh-spot-fallback={n_fallback} ungraded-skipped={n_ungraded}")
     name = pref.rstrip("-")
     print(f"{name}: completed windows with books: {n_windows}")
     if n == 0:

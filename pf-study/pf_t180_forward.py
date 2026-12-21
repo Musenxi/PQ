@@ -23,6 +23,9 @@ unrecoverable fragments, and keeps BTC spots only (sym absent/BTCUSDT,
 as before the extension). Pre-repair copy: .bak-20261220.
 """
 import json, bisect, gzip, glob, math
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pf_official import official_prices
 
 FREEZE_START = 1796963700  # 2026-12-11 04:35 UTC, first window after approval
 T = 180
@@ -136,6 +139,7 @@ def buy_vwap(ladder, usd):
 now = last_spot_t
 n_windows = n = wins = 0
 px_sum = pnl_sum = 0.0
+trades = []
 
 for slug in windows:
     w = int(slug.rsplit("-", 1)[1])
@@ -147,15 +151,14 @@ for slug in windows:
     strike = off_s if off_s is not None else spot_le(w + 2)
     if strike is None:
         continue
-    if off_s is not None and off_e is not None:
-        win_pay = 1.0 if off_e > off_s else (0.0 if off_e < off_s else 0.5)
-        win_up = off_e > off_s
-    else:
-        final = spot_le(end)
-        if final is None:
-            continue
-        win_up = final > strike
-        win_pay = 1.0 if win_up else 0.0
+    # Settlement from official endPrice (fetched after the loop); spot
+    # fallback only within 30s of window end (2026-12-20 grading fix --
+    # recorder cat rows never carry endPrice, stale-spot fallback graded
+    # 15m windows on spot minutes before end and inflated win rates).
+    fb_win_up = None
+    _i = bisect.bisect_right(st, end) - 1
+    if _i >= 0 and end - st[_i] <= 30:
+        fb_win_up = sp[_i] > strike
     c = cand.get(slug)
     if c is None:
         continue
@@ -171,12 +174,31 @@ for slug in windows:
     avg = buy_vwap(ladder, 5.0)
     if avg is None or avg > 0.85 or avg < 0.10:
         continue
+    trades.append((slug, up, avg, fb_win_up))
+
+off_map = official_prices([t[0] for t in trades])
+n_official = n_fallback = n_ungraded = 0
+for slug, up, avg, fb_win_up in trades:
+    if slug in off_map:
+        s0, e0 = off_map[slug]
+        win_pay = 1.0 if e0 > s0 else (0.0 if e0 < s0 else 0.5)
+        win_up = e0 > s0
+        n_official += 1
+    elif fb_win_up is not None:
+        win_up = fb_win_up
+        win_pay = 1.0 if win_up else 0.0
+        n_fallback += 1
+    else:
+        n_ungraded += 1
+        continue
     shares = 5.0 / (avg + fee(avg))
     pnl = shares * (win_pay if up else 1.0 - win_pay) - 5.0
     n += 1
     wins += 1 if (up == win_up) else 0
     px_sum += avg
     pnl_sum += pnl
+print(f"settlement official={n_official} fresh-spot-fallback={n_fallback} "
+      f"ungraded-skipped={n_ungraded}")
 
 print(f"frozen forward sample: windows>={FREEZE_START}, completed with books: {n_windows}")
 if n == 0:
