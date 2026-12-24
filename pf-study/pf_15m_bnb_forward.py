@@ -8,6 +8,12 @@ sample windows start >= 1797687240, evaluate T+180, |dist| filter
 PF taker fees deducted, official endPrice settlement.
 Pass bar per market: n >= 600, win-ask >= +0.028, PnL > 0.
 Parser includes the 2026-12-20 spliced-line recovery.
+
+2026-12-24 freshness amendment (see spec): the snapshot must arrive within
+MAX_LATE seconds of start+T and the spot used must be at most MAX_SPOT_AGE
+seconds old, otherwise the window is not counted. The recorder slept most
+of the time after 2026-12-18, so 85% of the 15m "T+180" trades were really
+entered at T+300..T+605. 15m samples restart at AMEND_START.
 """
 import json, bisect, gzip, glob, math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -15,10 +21,13 @@ from pf_official import official_prices
 
 FREEZE_START = 1797687240  # 2026-12-19 13:34 UTC deployment
 T = 180
+MAX_LATE = 5.0       # s after start+T
+MAX_SPOT_AGE = 5.0   # s before the snapshot
+AMEND_START = 1798099200  # 2026-12-24 08:00 UTC, 15m legs restart here
 
 MARKETS = {
-    "btc-updown-15m-": dict(dur=900, sym=(None, "BTCUSDT"), dist=lambda s: 10.0),
-    "eth-updown-15m-": dict(dur=900, sym=("ETHUSDT",), dist=lambda s: 0.00021 * s, start=1797744024),
+    "btc-updown-15m-": dict(dur=900, sym=(None, "BTCUSDT"), dist=lambda s: 10.0, start=AMEND_START),
+    "eth-updown-15m-": dict(dur=900, sym=("ETHUSDT",), dist=lambda s: 0.00021 * s, start=AMEND_START),
     "bnb-updown-5m-": dict(dur=300, sym=("BNBUSDT",), dist=lambda s: 0.00021 * s),
 }
 
@@ -128,6 +137,10 @@ for pref, cfg in MARKETS.items():
     def spot_le(t, st=st, sp=sp):
         i = bisect.bisect_right(st, t) - 1
         return sp[i] if i >= 0 else None
+    def spot_fresh(t, st=st, sp=sp):
+        i = bisect.bisect_right(st, t) - 1
+        return sp[i] if i >= 0 and t - st[i] <= MAX_SPOT_AGE else None
+    n_stale = 0
     n_windows = n = wins = 0
     px_sum = pnl_sum = 0.0
     trades = []  # (slug, up, avg, strike, fallback_win_up or None)
@@ -149,11 +162,13 @@ for pref, cfg in MARKETS.items():
         if _i >= 0 and end - st[_i] <= 30:
             fb_win_up = sp[_i] > strike
         c = cand.get(slug)
-        if c is None:
+        if c is None or c[0] - (w + T) > MAX_LATE:
+            n_stale += 1
             continue
         recv, asks, bids = c
-        spot_now = spot_le(recv)
+        spot_now = spot_fresh(recv)
         if spot_now is None:
+            n_stale += 1
             continue
         dist = spot_now - strike
         if abs(dist) < cfg["dist"](strike):
@@ -188,7 +203,8 @@ for pref, cfg in MARKETS.items():
     print(f"{pref.rstrip('-')}: settlement official={n_official} "
           f"fresh-spot-fallback={n_fallback} ungraded-skipped={n_ungraded}")
     name = pref.rstrip("-")
-    print(f"{name}: completed windows with books: {n_windows}")
+    print(f"{name}: completed windows with books: {n_windows}  "
+          f"(no fresh T+{T} snapshot, not counted: {n_stale})")
     if n == 0:
         print(f"{name}: trades: 0")
     else:
