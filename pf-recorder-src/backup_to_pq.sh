@@ -16,20 +16,6 @@ for f in ~/workspace/pf-recorder/data/pfbook-*.jsonl; do
   if [ "$d" != "$TODAY" ] && [ ! -f "$f.gz" ]; then gzip -k -f "$f"; fi
 done
 cp -n ~/workspace/pf-recorder/data/pfbook-*.jsonl.gz data/pf-recorder/ 2>/dev/null || true
-# The recorder gzips finished days on the host it runs on. Days synced from Tokyo
-# may exist here only as .jsonl, so compress those into the repo. The source stays
-# as it is: a .gz next to it would make the evaluators read the day twice.
-TODAY=$(date -u +%F)
-for f in ~/workspace/pf-recorder/data/pfbook-*.jsonl; do
-  [ -s "$f" ] || continue
-  d=$(basename "$f" .jsonl); d=${d#pfbook-}
-  out="data/pf-recorder/pfbook-$d.jsonl.gz"
-  if [[ "$d" < "$TODAY" && ! -e "$out" ]]; then
-    if gzip -c "$f" > "$out.tmp"; then mv "$out.tmp" "$out"; else rm -f "$out.tmp"; fi
-  fi
-done
-YDAY=$(date -u -d yesterday +%F)
-[ -e "data/pf-recorder/pfbook-$YDAY.jsonl.gz" ] || echo "WARNING: no recorder data for $YDAY"
 # study code, specs, results (exclude big raw binance dumps and caches)
 rsync -a --exclude '__pycache__' --exclude 'binance-*.jsonl' \
   --include '*/' --include '*.py' --include '*.md' --include '*.txt' --include '*.json' \

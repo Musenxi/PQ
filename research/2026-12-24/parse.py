@@ -46,4 +46,4 @@ def run(p):
     return d,bad,len(meta),len(spot),len(cat),len(hb)
 if __name__=='__main__':
     with Pool(4) as P:
-        for x in P.imap_unordered(run,sorted(x for x in glob.glob(os.path.join(os.environ.get('PQ_REPO','.'),'data/pf-recorder/*.gz')) if len(sys.argv)<2 or x[-18:-9]>=sys.argv[1])): print(*x,flush=True)
+        for x in P.imap_unordered(run,sorted(x for x in glob.glob(os.path.join(os.environ.get('PQ_REPO','.'),'data/pf-recorder/*.gz')) if len(sys.argv)<2 or os.path.basename(x)[7:17]>=sys.argv[1])): print(*x,flush=True)
