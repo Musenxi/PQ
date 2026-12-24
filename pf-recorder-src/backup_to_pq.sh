@@ -8,7 +8,13 @@ cd "$REPO"
 git pull --rebase -q || true
 
 mkdir -p data/pf-recorder pf-study pf-recorder-src
-# completed recorder days (gz only; today's partial file waits for rollover)
+# completed recorder days: since the Tokyo move, synced days arrive as .jsonl and
+# are never gzipped locally, so gzip any completed day (not today UTC) missing .gz
+TODAY=$(date -u +%F)
+for f in ~/workspace/pf-recorder/data/pfbook-*.jsonl; do
+  d=$(basename "$f" .jsonl); d=${d#pfbook-}
+  if [ "$d" != "$TODAY" ] && [ ! -f "$f.gz" ]; then gzip -k -f "$f"; fi
+done
 cp -n ~/workspace/pf-recorder/data/pfbook-*.jsonl.gz data/pf-recorder/ 2>/dev/null || true
 # study code, specs, results (exclude big raw binance dumps and caches)
 rsync -a --exclude '__pycache__' --exclude 'binance-*.jsonl' \
