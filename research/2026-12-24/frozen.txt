@@ -1,0 +1,6 @@
+Frozen 2026-12-24 before opening Polymarket holdout (windows start >= 2026-12-13 00:00 UTC):
+P1 pre-open [-30,0)s, edge>=0.03, L=2s, first qualifying taker print per window, size>=5
+P2 in-window [30,120)s, edge>=0.06, L=2s, same
+edge = fair(side) - price - 0.05*p*(1-p). Pass each: EV>0 and z>=1.96.
+Frozen 2026-12-24, before fetching: P1 replication on all remaining BTC 5m windows 2026-12-03..12-22 not in the first sample (start % 1500 != 1796259600 % 1500).
+Rule unchanged. Pass: EV>0 and z>=1.96, and EV>0 in both chronological halves. Fail closes the line.

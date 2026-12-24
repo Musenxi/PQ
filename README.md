@@ -34,6 +34,7 @@
 - [`tail-tracker/`](tail-tracker/) — 慢速尾部「债券」跟踪：0.95–0.99 高胜率侧的纸面买入与结算跟踪（$50 资金框架，含影子条目）。
 - [`shadow-farm/`](shadow-farm/) — 影子账户农场：v2 为 6 大策略家族 × 12 组参数（72 账户）共享同一行情与盘口流并行纸面运行，按家族×窗口聚集判读；`results/` 根目录是 v1 的 run1 归档（已退役），v2 数据在 `results/run2/`。
 - [`backtests/`](backtests/) — tick 级重放回测工具（`resim.py`）与 5 分钟尾部买入回测（`tail5m_backtest.py`）。
+- [`research/`](research/) — 按日期归档的研究代码；最新为 `2026-12-24`（predict.fun 盘口 + Polymarket 开盘前检验，结论见 [`docs/research-2026-12-24.md`](docs/research-2026-12-24.md)）。
 - [`docs/`](docs/) — 策略规格、独立复核验证备忘、优化回测备忘与最终裁决报告。
 
 ## 方法论要点
