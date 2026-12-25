@@ -4,12 +4,19 @@
 NOT part of the frozen forward test (which stays T+180). In-sample,
 small-n, for lizi's question 2026-12-22: are other offsets better?
 Same filters/fees/official settlement as pf_15m_bnb_forward.py.
+
+2026-12-24 freshness amendment (see spec): snapshot within MAX_LATE seconds
+of start+T and spot at most MAX_SPOT_AGE seconds old, sample restarted.
+Before it, only ~30% of 15m samples were taken at their nominal offset and
+neighbouring offsets mostly shared one snapshot.
 """
 import json, bisect, gzip, glob, math, sys
 sys.path.insert(0, "/home/hatch/workspace/pf-study")
 from pf_official import official_prices
 
-FREEZE_START = 1797870937
+FREEZE_START = 1798099200  # 2026-12-24 08:00 UTC (was 1797870937)
+MAX_LATE = 5.0
+MAX_SPOT_AGE = 5.0
 MARKETS = {
     "btc-updown-15m-": dict(dur=900, sym=(None, "BTCUSDT"), dist=lambda s: 10.0,
                             offsets=list(range(30, 871, 30))),
@@ -102,7 +109,7 @@ for pref, cfg in MARKETS.items():
     sp = [s[1] for s in sp_list]
     def spot_le(t, st=st, sp=sp):
         i = bisect.bisect_right(st, t) - 1
-        return sp[i] if i >= 0 else None
+        return sp[i] if i >= 0 and t - st[i] <= MAX_SPOT_AGE else None
     slugs = [s for s in all_slugs if s.startswith(pref)]
     print(f"== {pref.rstrip('-')} completed windows: {len(slugs)}")
     for T in cfg["offsets"]:
@@ -116,6 +123,8 @@ for pref, cfg in MARKETS.items():
             win_pay = 1.0 if off_e > off_s else (0.0 if off_e < off_s else 0.5)
             win_up = off_e > off_s
             snap = next((b for b in books[slug] if b[0] >= w + T), None)
+            if snap is not None and snap[0] - (w + T) > MAX_LATE:
+                snap = None
             if snap is None:
                 continue
             recv, asks, bids = snap
