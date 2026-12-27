@@ -60,10 +60,15 @@ fn day_string(ts: f64) -> String {
 }
 
 fn append_row(data_dir: &Path, row: &Value) {
+    use std::io::Write as _;
+    use std::sync::Mutex;
+    static WRITE_LOCK: Mutex<()> = Mutex::new(());
     let ts = row.get("_recv").and_then(Value::as_f64).unwrap_or_else(now_f64);
     let path = data_dir.join(format!("pfbook-{}.jsonl", day_string(ts)));
+    let line = format!("{row}\n");
+    let _guard = WRITE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     if let Ok(mut f) = OpenOptions::new().create(true).append(true).open(path) {
-        let _ = writeln!(f, "{row}");
+        let _ = f.write_all(line.as_bytes());
     }
 }
 

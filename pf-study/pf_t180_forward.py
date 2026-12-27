@@ -31,6 +31,7 @@ FREEZE_START = 1796963700  # 2026-12-11 04:35 UTC, first window after approval
 T = 180
 
 FILES = sorted(glob.glob("/home/hatch/workspace/pf-recorder/data/pfbook-*.jsonl*"))
+FILES = [p for p in FILES if not (p.endswith(".gz") and p[:-3] in FILES)]  # dedupe .jsonl+.gz
 spots = []
 official = {}
 windows = set()   # freeze BTC slugs with at least one book row
@@ -124,7 +125,9 @@ def fee(p):
 
 def buy_vwap(ladder, usd):
     spent = shares = 0.0
-    for p, sz in ladder or []:
+    for lvl in ladder or []:
+        if not isinstance(lvl,(list,tuple)) or len(lvl)<2: continue
+        p, sz = lvl[0], lvl[1]
         if p is None or sz is None or p <= 0:
             continue
         take = min(usd - spent, p * sz)
@@ -170,7 +173,7 @@ for slug in windows:
     if abs(dist) < 10:
         continue
     up = dist > 0
-    ladder = asks if up else [[1 - p, sz] for p, sz in (bids or [])]
+    ladder = asks if up else [[1 - lvl[0], lvl[1]] for lvl in (bids or []) if isinstance(lvl,(list,tuple)) and len(lvl)>=2]
     avg = buy_vwap(ladder, 5.0)
     if avg is None or avg > 0.85 or avg < 0.10:
         continue
